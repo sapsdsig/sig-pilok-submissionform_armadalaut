@@ -1,4 +1,8 @@
 export const MASTER_HEADERS = ["Nama Distributor"] as const;
+export const MASTER_WILAYAH_KAPAL_HEADERS = [
+  "nama_distributor",
+  "provinsi",
+] as const;
 export const SUBMISSION_HEADERS = [
   "nama_distributor",
   "memiliki_armada_kapal",
@@ -8,6 +12,8 @@ export const SUBMISSION_HEADERS = [
 export const SUBMISSION_KAPAL_HEADERS = [
   "nama_distributor",
   "nomor_kapal",
+  "nama_kapal",
+  "wilayah_kapal",
   "file_id",
   "file_name",
   "file_url",

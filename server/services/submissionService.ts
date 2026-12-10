@@ -53,20 +53,29 @@ function ownsVessels(value: string | undefined): boolean {
   return false;
 }
 
+function parseWilayahList(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 function findRecord(tables: SpreadsheetTables, distributor: string): SubmissionRecord | null {
   const parent = tables.submissions.slice(1).find((row) => row[0]?.trim() === distributor);
   if (!parent) return null;
   const memilikiArmadaKapal = ownsVessels(parent[1]);
   const documents = memilikiArmadaKapal ? tables.kapal
     .slice(1)
-    .filter((row) => row[0]?.trim() === distributor && row[2]?.trim())
+    .filter((row) => row[0]?.trim() === distributor && row[4]?.trim())
     .sort((left, right) => Number(left[1]) - Number(right[1]))
     .map((row) => ({
-      id: row[2],
+      id: row[4],
       source: "existing" as const,
-      fileId: row[2],
-      fileName: row[3] ?? "",
-      fileUrl: safeDriveUrl(row[4]),
+      namaKapal: row[2]?.trim() ?? "",
+      wilayahKapal: parseWilayahList(row[3]),
+      fileId: row[4],
+      fileName: row[5] ?? "",
+      fileUrl: safeDriveUrl(row[6]),
     })) : [];
   return {
     namaDistributor: parent[0],
@@ -123,10 +132,29 @@ export class SubmissionService {
 
   private normalizedDocuments(input: SubmissionInput, files: DriveFileRecord[]) {
     return input.dokumenKapal.map((document, index) => ({
+      namaKapal: document.namaKapal.trim(),
+      wilayahKapal: document.wilayahKapal.map((item) => item.trim()).filter(Boolean),
       fileId: files[index].id,
       fileName: files[index].appProperties.displayName || document.fileName,
       fileUrl: files[index].webViewLink,
     }));
+  }
+
+  private async assertValidWilayah(input: SubmissionInput): Promise<void> {
+    if (!input.memilikiArmadaKapal || input.dokumenKapal.length === 0) return;
+    const allowed = await this.distributors.getWilayahOptions(input.namaDistributor);
+    if (allowed.length === 0) return;
+    const allowedSet = new Set(allowed);
+    for (const document of input.dokumenKapal) {
+      const invalid = document.wilayahKapal.find((item) => !allowedSet.has(item.trim()));
+      if (invalid) {
+        throw new ApiError(
+          400,
+          "VALIDATION_ERROR",
+          `Wilayah kapal '${invalid}' tidak terdaftar untuk distributor ini.`,
+        );
+      }
+    }
   }
 
   private async cleanupRemovedFiles(fileIds: string[]): Promise<void> {
@@ -146,6 +174,7 @@ export class SubmissionService {
 
   async create(input: SubmissionInput): Promise<SubmissionRecord> {
     await this.distributors.assertExists(input.namaDistributor);
+    await this.assertValidWilayah(input);
     const verified = await this.verifyDocuments(input);
     try {
       const tables = await this.gateway.readSubmissionTables();
@@ -164,6 +193,8 @@ export class SubmissionService {
         ...documents.map((document, index) => [
           input.namaDistributor,
           String(index + 1),
+          document.namaKapal,
+          document.wilayahKapal.join(", "),
           document.fileId,
           document.fileName,
           document.fileUrl,
@@ -192,6 +223,7 @@ export class SubmissionService {
 
   async update(input: SubmissionInput): Promise<SubmissionRecord> {
     await this.distributors.assertExists(input.namaDistributor);
+    await this.assertValidWilayah(input);
     const verified = await this.verifyDocuments(input);
     try {
       const tables = await this.gateway.readSubmissionTables();
@@ -221,6 +253,8 @@ export class SubmissionService {
       const newChildren = documents.map((document, index) => [
         input.namaDistributor,
         String(index + 1),
+        document.namaKapal,
+        document.wilayahKapal.join(", "),
         document.fileId,
         document.fileName,
         document.fileUrl,
@@ -243,8 +277,8 @@ export class SubmissionService {
       const finalIds = new Set(documents.map((document) => document.fileId));
       const removedIds = tables.kapal
         .slice(1)
-        .filter((row) => row[0]?.trim() === input.namaDistributor && row[2]?.trim())
-        .map((row) => row[2].trim())
+        .filter((row) => row[0]?.trim() === input.namaDistributor && row[4]?.trim())
+        .map((row) => row[4].trim())
         .filter((fileId) => !finalIds.has(fileId));
 
       await this.gateway.writeSubmissionTables(nextTables);

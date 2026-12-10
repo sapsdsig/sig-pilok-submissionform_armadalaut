@@ -2,6 +2,7 @@ import type { ArmadaKapalSubmission } from "../domain/armadaKapal";
 
 export interface DistributorRepository {
   search(query?: string): Promise<string[]>;
+  getWilayahOptions?(namaDistributor: string): Promise<string[]>;
 }
 
 export interface ArmadaKapalSubmissionRepository {

@@ -1,5 +1,6 @@
 import {
   MASTER_HEADERS,
+  MASTER_WILAYAH_KAPAL_HEADERS,
   SUBMISSION_HEADERS,
   SUBMISSION_KAPAL_HEADERS,
   WORKFLOW_PROPERTY,
@@ -20,6 +21,7 @@ export const TEST_CONFIG = {
   submissionSpreadsheetId: "submission-sheet",
   kapalFolderId: "kapal-folder",
   masterDistributorSheet: "master_distributor",
+  masterWilayahKapalSheet: "master_wilayah_kapal",
   submissionSheet: "submission",
   submissionKapalSheet: "submission_kapal",
 };
@@ -53,6 +55,12 @@ export function driveFile(
 
 export class MockGoogleGateway implements GoogleGateway {
   masterRows: string[][] = [[...MASTER_HEADERS], ["ABADI PUTERA WIRAJAYA, PT"], ["ADE LESTARI SEJATI, PT"]];
+  masterWilayahRows: string[][] = [
+    [...MASTER_WILAYAH_KAPAL_HEADERS],
+    ["ABADI PUTERA WIRAJAYA, PT", "JAWA TIMUR"],
+    ["ADE LESTARI SEJATI, PT", "ACEH"],
+    ["ADE LESTARI SEJATI, PT", "SUMATERA UTARA"],
+  ];
   tables: SpreadsheetTables = {
     submissions: [[...SUBMISSION_HEADERS]],
     kapal: [[...SUBMISSION_KAPAL_HEADERS]],
@@ -68,6 +76,10 @@ export class MockGoogleGateway implements GoogleGateway {
 
   async readMasterRows(): Promise<string[][]> {
     return this.masterRows.map((row) => [...row]);
+  }
+
+  async readMasterWilayahRows(): Promise<string[][]> {
+    return this.masterWilayahRows.map((row) => [...row]);
   }
 
   async readSubmissionTables(): Promise<SpreadsheetTables> {
@@ -121,6 +133,11 @@ export class MockGoogleGateway implements GoogleGateway {
   }
 
   async getSpreadsheetSheetNames(): Promise<string[]> {
-    return [TEST_CONFIG.masterDistributorSheet, TEST_CONFIG.submissionSheet, TEST_CONFIG.submissionKapalSheet];
+    return [
+      TEST_CONFIG.masterDistributorSheet,
+      TEST_CONFIG.masterWilayahKapalSheet,
+      TEST_CONFIG.submissionSheet,
+      TEST_CONFIG.submissionKapalSheet,
+    ];
   }
 }

@@ -34,6 +34,7 @@ type Mode = "create" | "edit";
 
 export function ArmadaKapalForm({ repositories }: { repositories: Repositories }) {
   const [distributors, setDistributors] = useState<string[]>([]);
+  const [wilayahOptions, setWilayahOptions] = useState<string[]>([]);
   const [loadingMaster, setLoadingMaster] = useState(true);
   const [loadingSubmission, setLoadingSubmission] = useState(false);
   const [repositoryError, setRepositoryError] = useState<string | null>(null);
@@ -90,17 +91,27 @@ export function ArmadaKapalForm({ repositories }: { repositories: Repositories }
     setSubmitError(null);
     setLoadingSubmission(true);
     setMode("create");
+    setWilayahOptions([]);
     reset({ ...EMPTY_VALUES, namaDistributor });
 
     try {
-      const existing = await repositories.submissions.getByDistributor(namaDistributor);
+      const [existing, wilayah] = await Promise.all([
+        repositories.submissions.getByDistributor(namaDistributor),
+        repositories.distributors.getWilayahOptions
+          ? repositories.distributors.getWilayahOptions(namaDistributor)
+          : Promise.resolve([]),
+      ]);
       if (requestSequence.current !== requestId) return;
+      setWilayahOptions(wilayah);
       if (existing) {
         setMode("edit");
         reset({
           namaDistributor: existing.namaDistributor,
           memilikiArmadaKapal: existing.memilikiArmadaKapal,
-          dokumenKapal: existing.dokumenKapal.map((document) => ({ ...document })),
+          dokumenKapal: existing.dokumenKapal.map((document) => ({
+            ...document,
+            wilayahKapal: [...document.wilayahKapal],
+          })),
         });
       }
     } catch {
@@ -162,6 +173,7 @@ export function ArmadaKapalForm({ repositories }: { repositories: Repositories }
     requestSequence.current += 1;
     setSavedDistributor(null);
     setPendingValues(null);
+    setWilayahOptions([]);
     setMode("create");
     setSubmitError(null);
     setRepositoryError(null);
@@ -307,7 +319,9 @@ export function ArmadaKapalForm({ repositories }: { repositories: Repositories }
 
           {ownsShip ? (
             <DocumentList
+              control={control}
               documents={documents}
+              wilayahOptions={wilayahOptions}
               fieldArray={fieldArray}
               errors={errors}
               trigger={trigger}

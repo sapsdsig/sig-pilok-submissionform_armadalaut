@@ -4,6 +4,8 @@ import { ApiError } from "./errors.js";
 import type { SubmissionInput } from "./models.js";
 
 const documentSchema = z.object({
+  namaKapal: z.string().trim().min(1).max(255),
+  wilayahKapal: z.array(z.string().trim().min(1).max(120)).min(1).max(50),
   fileId: z.string().trim().min(1),
   fileName: z.string().trim().min(1).max(255),
   fileUrl: z.string().url().optional(),

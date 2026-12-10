@@ -15,6 +15,8 @@ export type DriveFileRecord = {
 };
 
 export type SubmissionDocumentInput = {
+  namaKapal: string;
+  wilayahKapal: string[];
   fileId: string;
   fileName: string;
   fileUrl?: string;
@@ -29,6 +31,8 @@ export type SubmissionInput = {
 export type SubmissionDocument = {
   id: string;
   source: "existing";
+  namaKapal: string;
+  wilayahKapal: string[];
   fileId: string;
   fileName: string;
   fileUrl: string;

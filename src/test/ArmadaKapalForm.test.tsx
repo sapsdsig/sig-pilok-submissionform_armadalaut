@@ -44,6 +44,9 @@ async function completeValidNewForm(
 ) {
   await selectDistributor(user, combobox);
   await user.click(screen.getByRole("radio", { name: "Ya" }));
+  await user.type(screen.getByLabelText(/nama kapal/i), "KM Bahari Jaya");
+  await user.click(screen.getByRole("combobox", { name: /wilayah kapal/i }));
+  await user.click(await screen.findByRole("option", { name: "JAWA TIMUR" }));
   await user.upload(
     screen.getByLabelText(/upload dokumen/i),
     new File(["pdf-content"], "kapal-1.pdf", { type: "application/pdf" }),
@@ -339,8 +342,8 @@ describe("PILOK Armada Kapal", () => {
       namaDistributor: "ADE LESTARI SEJATI, PT",
       memilikiArmadaKapal: true,
       dokumenKapal: [
-        { id: "existing-one", source: "existing", fileId: "existing-one", fileName: "one.pdf" },
-        { id: "existing-two", source: "existing", fileId: "existing-two", fileName: "two.pdf" },
+        { id: "existing-one", source: "existing", namaKapal: "KM Satu", wilayahKapal: ["ACEH"], fileId: "existing-one", fileName: "one.pdf" },
+        { id: "existing-two", source: "existing", namaKapal: "KM Dua", wilayahKapal: ["SUMATERA UTARA"], fileId: "existing-two", fileName: "two.pdf" },
       ],
     }]);
     const update = vi.spyOn(submissions, "update");
@@ -452,10 +455,28 @@ describe("PILOK Armada Kapal", () => {
     const submission: ArmadaKapalSubmission = {
       namaDistributor: "ABADI PUTERA WIRAJAYA, PT",
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ id: "one", source: "existing", fileName: "one.pdf" }],
+      dokumenKapal: [{ id: "one", source: "existing", namaKapal: "KM Satu", wilayahKapal: ["JAWA TIMUR"], fileName: "one.pdf" }],
     };
     await repository.create(submission);
     await expect(repository.create(submission)).rejects.toThrow("sudah tersimpan");
+  });
+
+  it("menampilkan opsi wilayah kapal sesuai provinsi distributor terpilih", async () => {
+    const { user, combobox } = await setup();
+    await selectDistributor(user, combobox, "ADE LESTARI SEJATI, PT");
+    await user.click(screen.getByRole("combobox", { name: /wilayah kapal/i }));
+    expect(await screen.findByRole("option", { name: "ACEH" })).toBeVisible();
+    expect(screen.getByRole("option", { name: "SUMATERA UTARA" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "JAWA TIMUR" })).not.toBeInTheDocument();
+  });
+
+  it("mewajibkan nama kapal dan wilayah kapal sebelum submit", async () => {
+    const { user, combobox } = await setup();
+    await selectDistributor(user, combobox);
+    await user.click(screen.getByRole("radio", { name: "Ya" }));
+    await user.click(screen.getByRole("button", { name: "Simpan Data" }));
+    expect(await screen.findByText("Nama kapal wajib diisi.")).toBeVisible();
+    expect(screen.getByText("Wilayah kapal wajib dipilih minimal satu.")).toBeVisible();
   });
 
   it("tidak lagi menampilkan label mode atau helper rule lama", async () => {

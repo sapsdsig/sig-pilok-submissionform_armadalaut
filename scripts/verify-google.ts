@@ -1,6 +1,7 @@
 import {
   DRIVE_FOLDER_MIME_TYPE,
   MASTER_HEADERS,
+  MASTER_WILAYAH_KAPAL_HEADERS,
   SUBMISSION_HEADERS,
   SUBMISSION_KAPAL_HEADERS,
 } from "../server/constants.js";
@@ -91,6 +92,14 @@ async function main(): Promise<void> {
       const rows = await gateway.readMasterRows();
       if (!headerMatches(rows[0], MASTER_HEADERS)) {
         throw new VerificationFailure("Header master harus berisi 'Nama Distributor'.");
+      }
+      if (sheetNames.includes(config.masterWilayahKapalSheet)) {
+        const wilayahRows = await gateway.readMasterWilayahRows();
+        if (wilayahRows.length > 0 && !headerMatches(wilayahRows[0], MASTER_WILAYAH_KAPAL_HEADERS)) {
+          throw new VerificationFailure(
+            `Header '${config.masterWilayahKapalSheet}' harus berisi '${MASTER_WILAYAH_KAPAL_HEADERS.join("', '")}'.`,
+          );
+        }
       }
     },
     "Spreadsheet master tidak dapat diakses. Periksa ID dan permission.",

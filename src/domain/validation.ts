@@ -10,11 +10,15 @@ const emptyDocumentSchema = z
   .object({
     id: z.string().min(1),
     source: z.literal("empty"),
+    namaKapal: z.string(),
+    wilayahKapal: z.array(z.string()),
   });
 
 const existingDocumentSchema = z.object({
   id: z.string().min(1),
   source: z.literal("existing"),
+  namaKapal: z.string(),
+  wilayahKapal: z.array(z.string()),
   fileId: z.string().optional(),
   fileName: z.string().min(1, "Dokumen tersimpan tidak valid."),
   fileUrl: z.string().url().optional(),
@@ -24,6 +28,8 @@ const newDocumentSchema = z
   .object({
     id: z.string().min(1),
     source: z.literal("new"),
+    namaKapal: z.string(),
+    wilayahKapal: z.array(z.string()),
     file: z.instanceof(File),
   })
   .superRefine((document, context) => {
@@ -80,6 +86,20 @@ export const armadaKapalFormSchema: z.ZodType<ArmadaKapalFormValues> = z
       });
     }
     values.dokumenKapal.forEach((document, index) => {
+      if (!document.namaKapal.trim()) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Nama kapal wajib diisi.",
+          path: ["dokumenKapal", index, "namaKapal"],
+        });
+      }
+      if (document.wilayahKapal.length === 0) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Wilayah kapal wajib dipilih minimal satu.",
+          path: ["dokumenKapal", index, "wilayahKapal"],
+        });
+      }
       if (document.source === "empty") {
         context.addIssue({
           code: z.ZodIssueCode.custom,

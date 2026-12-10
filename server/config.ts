@@ -9,6 +9,7 @@ export type GoogleConfig = {
   submissionSpreadsheetId: string;
   kapalFolderId: string;
   masterDistributorSheet: string;
+  masterWilayahKapalSheet: string;
   submissionSheet: string;
   submissionKapalSheet: string;
 };
@@ -51,6 +52,8 @@ export function getGoogleConfig(environment?: NodeJS.ProcessEnv): GoogleConfig {
     submissionSpreadsheetId: source.GOOGLE_SUBMISSION_SPREADSHEET_ID!.trim(),
     kapalFolderId: source.GOOGLE_KAPAL_FOLDER_ID!.trim(),
     masterDistributorSheet: source.GOOGLE_MASTER_DISTRIBUTOR_SHEET!.trim(),
+    masterWilayahKapalSheet:
+      source.GOOGLE_MASTER_WILAYAH_KAPAL_SHEET?.trim() || "master_wilayah_kapal",
     submissionSheet: source.GOOGLE_SUBMISSION_SHEET!.trim(),
     submissionKapalSheet: source.GOOGLE_SUBMISSION_KAPAL_SHEET!.trim(),
   };

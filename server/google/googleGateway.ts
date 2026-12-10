@@ -39,12 +39,20 @@ export class RealGoogleGateway implements GoogleGateway {
     return (response.data.values ?? []).map((row) => row.map(String));
   }
 
+  async readMasterWilayahRows(): Promise<string[][]> {
+    const response = await this.sheets.spreadsheets.values.get({
+      spreadsheetId: this.config.masterSpreadsheetId,
+      range: `${quoteSheet(this.config.masterWilayahKapalSheet)}!A:B`,
+    });
+    return (response.data.values ?? []).map((row) => row.map(String));
+  }
+
   async readSubmissionTables(): Promise<SpreadsheetTables> {
     const response = await this.sheets.spreadsheets.values.batchGet({
       spreadsheetId: this.config.submissionSpreadsheetId,
       ranges: [
         `${quoteSheet(this.config.submissionSheet)}!A:D`,
-        `${quoteSheet(this.config.submissionKapalSheet)}!A:G`,
+        `${quoteSheet(this.config.submissionKapalSheet)}!A:I`,
       ],
     });
     return {
@@ -64,7 +72,7 @@ export class RealGoogleGateway implements GoogleGateway {
             values: tables.submissions,
           },
           {
-            range: `${quoteSheet(this.config.submissionKapalSheet)}!A1:G${Math.max(1, tables.kapal.length)}`,
+            range: `${quoteSheet(this.config.submissionKapalSheet)}!A1:I${Math.max(1, tables.kapal.length)}`,
             values: tables.kapal,
           },
         ],

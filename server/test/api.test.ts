@@ -32,7 +32,9 @@ describe("API handlers", () => {
     const target = response();
     await handler(request("GET", { query: "ABADI" }), target.api);
     expect(target.result.statusCode).toBe(200);
-    expect(target.result.body).toEqual({ items: [{ namaDistributor: "ABADI PUTERA WIRAJAYA, PT" }] });
+    expect(target.result.body).toEqual({
+      items: [{ namaDistributor: "ABADI PUTERA WIRAJAYA, PT", wilayahOptions: [] }],
+    });
   });
 
   it("returns exists false for missing submission", async () => {
@@ -77,7 +79,12 @@ describe("API handlers", () => {
     apiRequest.body = {
       namaDistributor: "ABADI PUTERA WIRAJAYA, PT",
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "file-one", fileName: "one.pdf" }],
+      dokumenKapal: [{
+        namaKapal: "KM Satu",
+        wilayahKapal: ["JAWA TIMUR"],
+        fileId: "file-one",
+        fileName: "one.pdf",
+      }],
     };
     const target = response();
     await handler(apiRequest, target.api);

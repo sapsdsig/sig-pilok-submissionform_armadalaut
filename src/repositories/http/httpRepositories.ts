@@ -20,6 +20,8 @@ type SubmissionDto = {
   dokumenKapal: Array<{
     id: string;
     source: "existing";
+    namaKapal: string;
+    wilayahKapal: string[];
     fileId: string;
     fileName: string;
     fileUrl: string;
@@ -29,7 +31,13 @@ type SubmissionDto = {
 type SubmissionPayload = {
   namaDistributor: string;
   memilikiArmadaKapal: boolean;
-  dokumenKapal: Array<{ fileId: string; fileName: string; fileUrl?: string }>;
+  dokumenKapal: Array<{
+    namaKapal: string;
+    wilayahKapal: string[];
+    fileId: string;
+    fileName: string;
+    fileUrl?: string;
+  }>;
 };
 
 function mapSubmission(dto: SubmissionDto): ArmadaKapalSubmission {
@@ -43,11 +51,22 @@ function mapSubmission(dto: SubmissionDto): ArmadaKapalSubmission {
 }
 
 export class HttpDistributorRepository implements DistributorRepository {
+  private readonly wilayahByDistributor = new Map<string, string[]>();
+
   async search(query = ""): Promise<string[]> {
-    const response = await apiRequest<{ items: Array<{ namaDistributor: string }> }>(
-      `/api/distributors?query=${encodeURIComponent(query.trim())}`,
-    );
+    const response = await apiRequest<{
+      items: Array<{ namaDistributor: string; wilayahOptions?: string[] }>;
+    }>(`/api/distributors?query=${encodeURIComponent(query.trim())}`);
+    response.items.forEach((item) => {
+      if (item.wilayahOptions) {
+        this.wilayahByDistributor.set(item.namaDistributor, item.wilayahOptions);
+      }
+    });
     return response.items.map((item) => item.namaDistributor);
+  }
+
+  async getWilayahOptions(namaDistributor: string): Promise<string[]> {
+    return this.wilayahByDistributor.get(namaDistributor.trim()) ?? [];
   }
 }
 
@@ -84,6 +103,8 @@ export class HttpArmadaKapalSubmissionRepository implements ArmadaKapalSubmissio
           const uploaded = await uploadDocument(submission.namaDistributor, document.file);
           staged.push(uploaded);
           documents.push({
+            namaKapal: document.namaKapal.trim(),
+            wilayahKapal: [...document.wilayahKapal],
             fileId: uploaded.fileId,
             fileName: uploaded.fileName,
             fileUrl: uploaded.fileUrl,
@@ -119,6 +140,8 @@ export class HttpArmadaKapalSubmissionRepository implements ArmadaKapalSubmissio
       throw new ApiClientError("Metadata dokumen tersimpan tidak lengkap.", "INVALID_EXISTING_DOCUMENT");
     }
     return {
+      namaKapal: document.namaKapal.trim(),
+      wilayahKapal: [...document.wilayahKapal],
       fileId: document.fileId,
       fileName: document.fileName,
       ...(document.fileUrl ? { fileUrl: document.fileUrl } : {}),

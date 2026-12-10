@@ -59,7 +59,12 @@ describe("frontend HTTP repositories", () => {
         expect(JSON.parse(String(init?.body))).toMatchObject({
           namaDistributor: "ABADI PUTERA WIRAJAYA, PT",
           memilikiArmadaKapal: true,
-          dokumenKapal: [{ fileId: "drive-new", fileName: "kapal.pdf" }],
+          dokumenKapal: [{
+            namaKapal: "KM Bahari",
+            wilayahKapal: ["JAWA TIMUR"],
+            fileId: "drive-new",
+            fileName: "kapal.pdf",
+          }],
         });
         return jsonResponse({
           submission: {
@@ -70,6 +75,8 @@ describe("frontend HTTP repositories", () => {
             dokumenKapal: [{
               id: "drive-new",
               source: "existing",
+              namaKapal: "KM Bahari",
+              wilayahKapal: ["JAWA TIMUR"],
               fileId: "drive-new",
               fileName: "kapal.pdf",
               fileUrl: "https://drive.google.com/file/d/drive-new/view",
@@ -88,6 +95,8 @@ describe("frontend HTTP repositories", () => {
       dokumenKapal: [{
         id: "local-one",
         source: "new",
+        namaKapal: "KM Bahari",
+        wilayahKapal: ["JAWA TIMUR"],
         file: new File(["pdf"], "kapal.pdf", { type: "application/pdf" }),
       }],
     }, { onStageChange: (stage) => stages.push(stage) });
@@ -143,6 +152,8 @@ describe("frontend HTTP repositories", () => {
       dokumenKapal: [{
         id: "unused-local",
         source: "new",
+        namaKapal: "KM Tidak Dipakai",
+        wilayahKapal: ["JAWA TIMUR"],
         file: new File(["pdf"], "unused.pdf", { type: "application/pdf" }),
       }],
     });
@@ -178,6 +189,8 @@ describe("frontend HTTP repositories", () => {
       dokumenKapal: [{
         id: "local-one",
         source: "new",
+        namaKapal: "KM Bahari",
+        wilayahKapal: ["JAWA TIMUR"],
         file: new File(["pdf"], "kapal.pdf", { type: "application/pdf" }),
       }],
     })).rejects.toThrow("Penyimpanan gagal.");

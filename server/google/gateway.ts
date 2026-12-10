@@ -8,6 +8,7 @@ import type {
 export interface GoogleGateway {
   getAccessToken(): Promise<string>;
   readMasterRows(): Promise<string[][]>;
+  readMasterWilayahRows(): Promise<string[][]>;
   readSubmissionTables(): Promise<SpreadsheetTables>;
   writeSubmissionTables(tables: SpreadsheetTables): Promise<void>;
   createUploadSession(input: UploadSessionInput): Promise<UploadSessionResult>;

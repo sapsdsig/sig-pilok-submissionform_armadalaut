@@ -17,8 +17,8 @@ function existingTables(gateway: MockGoogleGateway): void {
     submissions: [[...SUBMISSION_HEADERS], [DISTRIBUTOR, "YA", CREATED, CREATED]],
     kapal: [
       [...SUBMISSION_KAPAL_HEADERS],
-      [DISTRIBUTOR, "1", "file-a", "a.pdf", "https://drive.google.com/file/d/file-a/view", CREATED, CREATED],
-      [DISTRIBUTOR, "2", "file-b", "b.pdf", "https://drive.google.com/file/d/file-b/view", CREATED, CREATED],
+      [DISTRIBUTOR, "1", "KM Jaya A", "JAWA TIMUR", "file-a", "a.pdf", "https://drive.google.com/file/d/file-a/view", CREATED, CREATED],
+      [DISTRIBUTOR, "2", "KM Jaya B", "JAWA TIMUR", "file-b", "b.pdf", "https://drive.google.com/file/d/file-b/view", CREATED, CREATED],
     ],
   };
   gateway.files.set("file-a", driveFile("file-a", { appProperties: { pilokWorkflow: "armada-kapal", staged: "false", displayName: "a.pdf" } }));
@@ -53,6 +53,13 @@ describe("Google-backed services", () => {
     });
   });
 
+  it("groups wilayah options per distributor from master wilayah sheet", async () => {
+    const gateway = new MockGoogleGateway();
+    const map = await new DistributorService(gateway).listWilayahByDistributor();
+    expect(map["ADE LESTARI SEJATI, PT"]).toEqual(["ACEH", "SUMATERA UTARA"]);
+    expect(map[DISTRIBUTOR]).toEqual(["JAWA TIMUR"]);
+  });
+
   it("returns null when an existing submission is not found", async () => {
     const service = new SubmissionService(new MockGoogleGateway(), TEST_CONFIG);
     await expect(service.getByDistributor(DISTRIBUTOR)).resolves.toBeNull();
@@ -74,13 +81,20 @@ describe("Google-backed services", () => {
     const result = await new SubmissionService(gateway, TEST_CONFIG, () => UPDATED).create({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "new-file", fileName: "client-name.pdf" }],
+      dokumenKapal: [{
+        namaKapal: "KM Bahari",
+        wilayahKapal: ["JAWA TIMUR"],
+        fileId: "new-file",
+        fileName: "client-name.pdf",
+      }],
     });
     expect(result.createdAt).toBe(UPDATED);
     expect(gateway.tables.submissions[1]).toEqual([DISTRIBUTOR, "YA", UPDATED, UPDATED]);
-    expect(gateway.tables.kapal[1].slice(0, 5)).toEqual([
+    expect(gateway.tables.kapal[1].slice(0, 7)).toEqual([
       DISTRIBUTOR,
       "1",
+      "KM Bahari",
+      "JAWA TIMUR",
       "new-file",
       "new-file.pdf",
       "https://drive.google.com/file/d/new-file/view",
@@ -94,8 +108,28 @@ describe("Google-backed services", () => {
     await expect(new SubmissionService(gateway, TEST_CONFIG).create({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "new-file", fileName: "new.pdf" }],
+      dokumenKapal: [{
+        namaKapal: "KM Baru",
+        wilayahKapal: ["JAWA TIMUR"],
+        fileId: "new-file",
+        fileName: "new.pdf",
+      }],
     })).rejects.toMatchObject({ code: "SUBMISSION_ALREADY_EXISTS", status: 409 });
+  });
+
+  it("rejects wilayah outside the distributor master wilayah", async () => {
+    const gateway = new MockGoogleGateway();
+    gateway.files.set("new-file", driveFile("new-file"));
+    await expect(new SubmissionService(gateway, TEST_CONFIG).create({
+      namaDistributor: DISTRIBUTOR,
+      memilikiArmadaKapal: true,
+      dokumenKapal: [{
+        namaKapal: "KM Nyasar",
+        wilayahKapal: ["ACEH"],
+        fileId: "new-file",
+        fileName: "new.pdf",
+      }],
+    })).rejects.toMatchObject({ code: "VALIDATION_ERROR", status: 400 });
   });
 
   it("rejects a distributor outside the master", async () => {
@@ -103,7 +137,12 @@ describe("Google-backed services", () => {
     await expect(new SubmissionService(gateway, TEST_CONFIG).create({
       namaDistributor: "TIDAK TERDAFTAR, PT",
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "missing", fileName: "missing.pdf" }],
+      dokumenKapal: [{
+        namaKapal: "KM Missing",
+        wilayahKapal: ["JAWA TIMUR"],
+        fileId: "missing",
+        fileName: "missing.pdf",
+      }],
     })).rejects.toMatchObject({ code: "MASTER_NOT_FOUND" });
   });
 
@@ -120,7 +159,12 @@ describe("Google-backed services", () => {
     expect(() => parseSubmissionInput({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: false,
-      dokumenKapal: [{ fileId: "one", fileName: "one.pdf" }],
+      dokumenKapal: [{
+        namaKapal: "KM One",
+        wilayahKapal: ["JAWA TIMUR"],
+        fileId: "one",
+        fileName: "one.pdf",
+      }],
     })).toThrow("Payload submission tidak valid");
   });
 
@@ -158,7 +202,12 @@ describe("Google-backed services", () => {
     expect(() => parseSubmissionInput({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
-      dokumenKapal: Array.from({ length: 11 }, (_, index) => ({ fileId: String(index), fileName: `${index}.pdf` })),
+      dokumenKapal: Array.from({ length: 11 }, (_, index) => ({
+        namaKapal: `KM ${index}`,
+        wilayahKapal: ["JAWA TIMUR"],
+        fileId: String(index),
+        fileName: `${index}.pdf`,
+      })),
     })).toThrow("Payload submission tidak valid");
   });
 
@@ -196,14 +245,14 @@ describe("Google-backed services", () => {
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
       dokumenKapal: [
-        { fileId: "file-b", fileName: "b.pdf" },
-        { fileId: "file-c", fileName: "c.pdf" },
+        { namaKapal: "KM B", wilayahKapal: ["JAWA TIMUR"], fileId: "file-b", fileName: "b.pdf" },
+        { namaKapal: "KM C", wilayahKapal: ["JAWA TIMUR"], fileId: "file-c", fileName: "c.pdf" },
       ],
     });
     expect(result.createdAt).toBe(CREATED);
     expect(result.updatedAt).toBe(UPDATED);
     expect(gateway.tables.submissions[1]).toEqual([DISTRIBUTOR, "YA", CREATED, UPDATED]);
-    expect(gateway.tables.kapal.slice(1, 3).map((row) => [row[1], row[2]])).toEqual([
+    expect(gateway.tables.kapal.slice(1, 3).map((row) => [row[1], row[4]])).toEqual([
       ["1", "file-b"],
       ["2", "file-c"],
     ]);
@@ -216,7 +265,7 @@ describe("Google-backed services", () => {
     await new SubmissionService(gateway, TEST_CONFIG, () => UPDATED).update({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "file-c", fileName: "c.pdf" }],
+      dokumenKapal: [{ namaKapal: "KM C", wilayahKapal: ["JAWA TIMUR"], fileId: "file-c", fileName: "c.pdf" }],
     });
     expect(gateway.events.indexOf("write")).toBeLessThan(gateway.events.indexOf("delete:file-a"));
     expect(gateway.events.indexOf("write")).toBeLessThan(gateway.events.indexOf("delete:file-b"));
@@ -230,7 +279,7 @@ describe("Google-backed services", () => {
     await expect(new SubmissionService(gateway, TEST_CONFIG).update({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "file-c", fileName: "c.pdf" }],
+      dokumenKapal: [{ namaKapal: "KM C", wilayahKapal: ["JAWA TIMUR"], fileId: "file-c", fileName: "c.pdf" }],
     })).rejects.toThrow("write failed");
     expect(gateway.events).not.toContain("delete:file-a");
     expect(gateway.events).not.toContain("delete:file-b");
@@ -242,7 +291,7 @@ describe("Google-backed services", () => {
     await new SubmissionService(gateway, TEST_CONFIG, () => UPDATED).update({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "file-b", fileName: "b.pdf" }],
+      dokumenKapal: [{ namaKapal: "KM B", wilayahKapal: ["JAWA TIMUR"], fileId: "file-b", fileName: "b.pdf" }],
     });
     expect(gateway.events).toContain("delete:file-a");
     expect(gateway.events).not.toContain("delete:file-b");
@@ -304,11 +353,11 @@ describe("Google-backed services", () => {
     const result = await new SubmissionService(gateway, TEST_CONFIG, () => UPDATED).update({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "new-file", fileName: "new.pdf" }],
+      dokumenKapal: [{ namaKapal: "KM Baru", wilayahKapal: ["JAWA TIMUR"], fileId: "new-file", fileName: "new.pdf" }],
     });
     expect(result.memilikiArmadaKapal).toBe(true);
     expect(gateway.tables.submissions[1]).toEqual([DISTRIBUTOR, "YA", CREATED, UPDATED]);
-    expect(gateway.tables.kapal[1].slice(0, 3)).toEqual([DISTRIBUTOR, "1", "new-file"]);
+    expect(gateway.tables.kapal[1].slice(0, 5)).toEqual([DISTRIBUTOR, "1", "KM Baru", "JAWA TIMUR", "new-file"]);
   });
 
   it("updates TIDAK to TIDAK while preserving created_at and zero children", async () => {
@@ -332,7 +381,7 @@ describe("Google-backed services", () => {
     await expect(new SubmissionService(gateway, TEST_CONFIG).create({
       namaDistributor: DISTRIBUTOR,
       memilikiArmadaKapal: true,
-      dokumenKapal: [{ fileId: "new-file", fileName: "new.pdf" }],
+      dokumenKapal: [{ namaKapal: "KM Baru", wilayahKapal: ["JAWA TIMUR"], fileId: "new-file", fileName: "new.pdf" }],
     })).rejects.toThrow("write failed");
     expect(gateway.events).toContain("delete:new-file");
   });

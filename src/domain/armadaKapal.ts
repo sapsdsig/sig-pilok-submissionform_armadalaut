@@ -9,6 +9,8 @@ export const ALLOWED_FILE_TYPES = [
 export type ExistingKapalDocument = {
   id: string;
   source: "existing";
+  namaKapal: string;
+  wilayahKapal: string[];
   fileId?: string;
   fileName: string;
   fileUrl?: string;
@@ -17,6 +19,8 @@ export type ExistingKapalDocument = {
 export type NewKapalDocument = {
   id: string;
   source: "new";
+  namaKapal: string;
+  wilayahKapal: string[];
   file: File;
 };
 
@@ -33,6 +37,8 @@ export type ArmadaKapalSubmission = {
 export type EmptyKapalDocument = {
   id: string;
   source: "empty";
+  namaKapal: string;
+  wilayahKapal: string[];
 };
 
 export type KapalDocumentField = KapalDocument | EmptyKapalDocument;
@@ -51,7 +57,12 @@ export function createDocumentId(): string {
 }
 
 export function createEmptyDocument(): EmptyKapalDocument {
-  return { id: createDocumentId(), source: "empty" };
+  return {
+    id: createDocumentId(),
+    source: "empty",
+    namaKapal: "",
+    wilayahKapal: [],
+  };
 }
 
 export function isAllowedFile(file: File): boolean {

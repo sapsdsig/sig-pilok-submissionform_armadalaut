@@ -16,6 +16,17 @@ export const MOCK_DISTRIBUTORS = [
   "SINAR PESISIR MANDIRI, PT",
 ];
 
+export const MOCK_DISTRIBUTOR_WILAYAH: Record<string, string[]> = {
+  "ABADI PUTERA WIRAJAYA, PT": ["JAWA TIMUR"],
+  "ADE LESTARI SEJATI, PT": ["ACEH", "SUMATERA UTARA"],
+  "ANUGERAH BAHARI NUSANTARA, PT": ["SULAWESI SELATAN", "SULAWESI TENGGARA"],
+  "BERKAH LAUT INDONESIA, PT": ["JAWA BARAT", "DKI JAKARTA"],
+  "CAHAYA SAMUDRA ABADI, PT": ["SUMATERA SELATAN", "LAMPUNG"],
+  "KARYA MARITIM SEJAHTERA, PT": ["KALIMANTAN TIMUR", "KALIMANTAN SELATAN"],
+  "MITRA PELAYARAN UTAMA, PT": ["JAWA TENGAH", "DI YOGYAKARTA"],
+  "SINAR PESISIR MANDIRI, PT": ["RIAU", "KEPULAUAN RIAU"],
+};
+
 const existingSubmission: ArmadaKapalSubmission = {
   namaDistributor: "ADE LESTARI SEJATI, PT",
   memilikiArmadaKapal: true,
@@ -23,6 +34,8 @@ const existingSubmission: ArmadaKapalSubmission = {
     {
       id: "existing-kapal-1",
       source: "existing",
+      namaKapal: "KM Lestari Jaya",
+      wilayahKapal: ["ACEH", "SUMATERA UTARA"],
       fileId: "existing-kapal-1",
       fileName: "bukti-kepemilikan-kapal-ade.pdf",
       fileUrl: "https://drive.google.com/file/d/existing-kapal-1/view",
@@ -35,18 +48,29 @@ const existingSubmission: ArmadaKapalSubmission = {
 function copySubmission(submission: ArmadaKapalSubmission): ArmadaKapalSubmission {
   return {
     ...submission,
-    dokumenKapal: submission.dokumenKapal.map((document) => ({ ...document })),
+    dokumenKapal: submission.dokumenKapal.map((document) => ({
+      ...document,
+      namaKapal: document.namaKapal ?? "",
+      wilayahKapal: [...(document.wilayahKapal ?? [])],
+    })),
   };
 }
 
 export class MockDistributorRepository implements DistributorRepository {
-  constructor(private readonly distributors = MOCK_DISTRIBUTORS) {}
+  constructor(
+    private readonly distributors = MOCK_DISTRIBUTORS,
+    private readonly wilayahByDistributor = MOCK_DISTRIBUTOR_WILAYAH,
+  ) {}
 
   async search(query = ""): Promise<string[]> {
     const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");
     return this.distributors.filter((name) =>
       name.toLocaleLowerCase("id-ID").includes(normalizedQuery),
     );
+  }
+
+  async getWilayahOptions(namaDistributor: string): Promise<string[]> {
+    return [...(this.wilayahByDistributor[namaDistributor] ?? [])];
   }
 }
 

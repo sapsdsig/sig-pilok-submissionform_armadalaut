@@ -1,4 +1,4 @@
-import { MASTER_HEADERS } from "../constants.js";
+import { MASTER_HEADERS, MASTER_WILAYAH_KAPAL_HEADERS } from "../constants.js";
 import { ApiError } from "../errors.js";
 import type { GoogleGateway } from "../google/gateway.js";
 
@@ -23,6 +23,42 @@ export class DistributorService {
     return [...unique].filter((name) =>
       name.toLocaleLowerCase("id-ID").includes(normalizedQuery),
     );
+  }
+
+  async listWilayahByDistributor(): Promise<Record<string, string[]>> {
+    const rows = await this.gateway.readMasterWilayahRows();
+    if (rows.length === 0) return {};
+    if (
+      normalizeHeader(rows[0]?.[0]) !== MASTER_WILAYAH_KAPAL_HEADERS[0] ||
+      normalizeHeader(rows[0]?.[1]) !== MASTER_WILAYAH_KAPAL_HEADERS[1]
+    ) {
+      throw new ApiError(
+        503,
+        "CONFIGURATION_ERROR",
+        "Header master wilayah kapal tidak sesuai.",
+      );
+    }
+
+    const grouped = new Map<string, Set<string>>();
+    rows.slice(1).forEach((row) => {
+      const distributor = row[0]?.trim();
+      const provinsi = row[1]?.trim();
+      if (!distributor || !provinsi) return;
+      const provinces = grouped.get(distributor) ?? new Set<string>();
+      provinces.add(provinsi);
+      grouped.set(distributor, provinces);
+    });
+
+    const result: Record<string, string[]> = {};
+    grouped.forEach((provinces, distributor) => {
+      result[distributor] = [...provinces];
+    });
+    return result;
+  }
+
+  async getWilayahOptions(namaDistributor: string): Promise<string[]> {
+    const wilayahMap = await this.listWilayahByDistributor();
+    return wilayahMap[namaDistributor.trim()] ?? [];
   }
 
   async assertExists(name: string): Promise<void> {

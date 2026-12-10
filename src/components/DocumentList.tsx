@@ -1,4 +1,10 @@
-import type { FieldErrors, UseFieldArrayReturn, UseFormTrigger } from "react-hook-form";
+import {
+  Controller,
+  type Control,
+  type FieldErrors,
+  type UseFieldArrayReturn,
+  type UseFormTrigger,
+} from "react-hook-form";
 import {
   MAX_DOCUMENTS,
   createDocumentId,
@@ -6,9 +12,12 @@ import {
   type KapalDocumentField,
 } from "../domain/armadaKapal";
 import { FieldError, RequiredMark } from "./FormLayout";
+import { WilayahMultiSelect } from "./WilayahMultiSelect";
 
 type DocumentListProps = {
+  control: Control<ArmadaKapalFormValues>;
   documents: KapalDocumentField[];
+  wilayahOptions: string[];
   fieldArray: UseFieldArrayReturn<ArmadaKapalFormValues, "dokumenKapal", "fieldKey">;
   errors: FieldErrors<ArmadaKapalFormValues>;
   trigger: UseFormTrigger<ArmadaKapalFormValues>;
@@ -24,7 +33,9 @@ function UploadIcon() {
 }
 
 export function DocumentList({
+  control,
   documents,
+  wilayahOptions,
   fieldArray,
   errors,
   trigger,
@@ -52,8 +63,18 @@ export function DocumentList({
           const document = documents[index] ?? field;
           const inputId = `dokumen-kapal-${index}`;
           const errorId = `${inputId}-error`;
+          const namaKapalId = `nama-kapal-${index}`;
+          const namaKapalErrorId = `${namaKapalId}-error`;
+          const wilayahKapalId = `wilayah-kapal-${index}`;
+          const wilayahKapalLabelId = `${wilayahKapalId}-label`;
+          const wilayahKapalErrorId = `${wilayahKapalId}-error`;
           const fieldError = errors.dokumenKapal?.[index] as
-            | { file?: { message?: string }; message?: string }
+            | {
+                namaKapal?: { message?: string };
+                wilayahKapal?: { message?: string };
+                file?: { message?: string };
+                message?: string;
+              }
             | undefined;
           const errorMessage = fieldError?.file?.message ?? fieldError?.message;
           const hasFile = document.source !== "empty";
@@ -91,6 +112,68 @@ export function DocumentList({
                 ) : null}
               </div>
 
+              <div className="ship-fields-grid">
+                <Controller
+                  control={control}
+                  name={`dokumenKapal.${index}.namaKapal`}
+                  render={({ field: nameField, fieldState }) => (
+                    <div className="field-group ship-field-group">
+                      <label htmlFor={namaKapalId}>
+                        Nama Kapal <RequiredMark />
+                      </label>
+                      <input
+                        id={namaKapalId}
+                        ref={nameField.ref}
+                        type="text"
+                        className={`text-control ${fieldState.error ? "input-error" : ""}`}
+                        placeholder="Contoh: KM Bahari Nusantara"
+                        value={nameField.value ?? ""}
+                        disabled={disabled}
+                        aria-invalid={Boolean(fieldState.error) || undefined}
+                        aria-describedby={fieldState.error ? namaKapalErrorId : undefined}
+                        onBlur={nameField.onBlur}
+                        onChange={(event) => {
+                          nameField.onChange(event.target.value);
+                          window.setTimeout(() => void trigger(`dokumenKapal.${index}.namaKapal`), 0);
+                        }}
+                      />
+                      <FieldError id={namaKapalErrorId}>
+                        {fieldState.error?.message ?? fieldError?.namaKapal?.message}
+                      </FieldError>
+                    </div>
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name={`dokumenKapal.${index}.wilayahKapal`}
+                  render={({ field: wilayahField, fieldState }) => (
+                    <div className="field-group ship-field-group">
+                      <label id={wilayahKapalLabelId} htmlFor={wilayahKapalId}>
+                        Wilayah Kapal <RequiredMark />
+                      </label>
+                      <WilayahMultiSelect
+                        id={wilayahKapalId}
+                        labelledBy={wilayahKapalLabelId}
+                        options={wilayahOptions}
+                        value={wilayahField.value ?? []}
+                        disabled={disabled}
+                        invalid={Boolean(fieldState.error)}
+                        describedBy={fieldState.error ? wilayahKapalErrorId : undefined}
+                        onBlur={wilayahField.onBlur}
+                        onChange={(selected) => {
+                          wilayahField.onChange(selected);
+                          window.setTimeout(() => void trigger(`dokumenKapal.${index}.wilayahKapal`), 0);
+                        }}
+                      />
+                      <FieldError id={wilayahKapalErrorId}>
+                        {fieldState.error?.message ?? fieldError?.wilayahKapal?.message}
+                      </FieldError>
+                    </div>
+                  )}
+                />
+              </div>
+
               <input
                 id={inputId}
                 className="sr-only file-input"
@@ -102,7 +185,13 @@ export function DocumentList({
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
-                  update(index, { id: document.id, source: "new", file });
+                  update(index, {
+                    id: document.id,
+                    source: "new",
+                    namaKapal: document.namaKapal ?? "",
+                    wilayahKapal: document.wilayahKapal ?? [],
+                    file,
+                  });
                   window.setTimeout(() => void trigger("dokumenKapal"), 0);
                   event.target.value = "";
                 }}
@@ -135,7 +224,14 @@ export function DocumentList({
         type="button"
         className="button-secondary add-document"
         disabled={disabled || fields.length >= MAX_DOCUMENTS}
-        onClick={() => append({ id: createDocumentId(), source: "empty" })}
+        onClick={() =>
+          append({
+            id: createDocumentId(),
+            source: "empty",
+            namaKapal: "",
+            wilayahKapal: [],
+          })
+        }
       >
         <span aria-hidden="true">+</span>
         Tambah Dokumen Kapal
