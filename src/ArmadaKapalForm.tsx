@@ -266,7 +266,7 @@ export function ArmadaKapalForm({ repositories }: { repositories: Repositories }
           <SectionHeader
             number={2}
             title="Kepemilikan Armada Kapal"
-            description="Pilih status kepemilikan armada kapal distributor."
+            description="- Data kepemilikan kapal yang tampil merupakan hasil pengisian periode sebelumnya (Q3 2026)."
           />
           <Controller
             control={control}
